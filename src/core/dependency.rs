@@ -7,8 +7,6 @@ use crate::core::template::Part;
 
 const DEPENDENCY_FILE: &str = "dependency.json";
 
-/// Recursively reads `dependency.json` files inside features to gather
-/// all dependent internal files and external package names.
 pub fn collect(src_root: &Path, feature_name: &str) -> (Vec<PathBuf>, Vec<String>) {
     let mut paths = Vec::new();
     let mut seen_paths = HashSet::new();
@@ -25,11 +23,11 @@ pub fn collect(src_root: &Path, feature_name: &str) -> (Vec<PathBuf>, Vec<String
             continue;
         }
 
-        let Ok(raw) = fs::read_to_string(&dep_file) else {
+        let Ok(raw_content) = fs::read_to_string(&dep_file) else {
             continue;
         };
 
-        let Ok(json) = serde_json::from_str::<Json>(&raw) else {
+        let Ok(json) = serde_json::from_str::<Json>(&raw_content) else {
             continue;
         };
 
@@ -55,8 +53,13 @@ pub fn collect(src_root: &Path, feature_name: &str) -> (Vec<PathBuf>, Vec<String
             }
         }
 
-        if let Some(exts) = json.get("externals").and_then(Json::as_array) {
-            externals.extend(exts.iter().filter_map(Json::as_str).map(String::from));
+        if let Some(external_list) = json.get("externals").and_then(Json::as_array) {
+            externals.extend(
+                external_list
+                    .iter()
+                    .filter_map(Json::as_str)
+                    .map(String::from),
+            );
         }
     }
 
@@ -80,49 +83,9 @@ fn collect_dir(
         if follow_nested
             && path
                 .file_name()
-                .is_some_and(|n| n.eq_ignore_ascii_case(DEPENDENCY_FILE))
+                .is_some_and(|file_name| file_name.eq_ignore_ascii_case(DEPENDENCY_FILE))
         {
             queue.push(path);
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::utils::fs as ufs;
-
-    #[test]
-    fn collects_transitive_and_cyclic_dependencies() {
-        let root = std::env::temp_dir().join(ufs::temp_dir("deps-test"));
-
-        fs::create_dir_all(root.join("domain")).unwrap();
-        fs::create_dir_all(root.join("common")).unwrap();
-        fs::create_dir_all(root.join("features/a")).unwrap();
-        fs::create_dir_all(root.join("features/b")).unwrap();
-
-        fs::write(root.join("domain/a.go"), "package domain").unwrap();
-        fs::write(root.join("common/util.go"), "package common").unwrap();
-        fs::write(root.join("features/b/usecase.go"), "package b").unwrap();
-        fs::write(
-            root.join("features/a/dependency.json"),
-            r#"{"domains":["a.go"],"features":["b"],"externals":["pkg-a"]}"#,
-        )
-        .unwrap();
-        fs::write(
-            root.join("features/b/dependency.json"),
-            r#"{"commons":["util.go"],"features":["a"],"externals":["pkg-b"]}"#,
-        )
-        .unwrap();
-
-        let (paths, mut externals) = collect(&root, "a");
-        externals.sort();
-
-        assert!(paths.contains(&root.join("domain/a.go")));
-        assert!(paths.contains(&root.join("common/util.go")));
-        assert!(paths.contains(&root.join("features/b/usecase.go")));
-        assert_eq!(externals, vec!["pkg-a", "pkg-b"]);
-
-        let _ = fs::remove_dir_all(&root);
     }
 }

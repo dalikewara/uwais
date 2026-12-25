@@ -9,7 +9,7 @@ pub fn cwd() -> PathBuf {
 
 pub fn dir_name(path: &Path) -> String {
     path.file_name()
-        .and_then(|n| n.to_str())
+        .and_then(|name| name.to_str())
         .unwrap_or("")
         .to_string()
 }
@@ -18,6 +18,7 @@ pub fn create_file(path: &Path, content: &str) -> Result<(), String> {
     if path.exists() {
         return Err(format!("File already exists: {}", path.display()));
     }
+
     if let Some(parent) = path.parent() {
         if !parent.as_os_str().is_empty() {
             fs::create_dir_all(parent).map_err(|e| e.to_string())?;
@@ -43,10 +44,10 @@ pub fn unzip(archive: &Path, dest: &Path) -> Result<(), String> {
 }
 
 pub fn temp_dir(tag: &str) -> PathBuf {
-    let ts = SystemTime::now()
+    let timestamp = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
         .as_millis();
 
-    PathBuf::from(format!(".uwais-tmp-{}-{}", tag, ts))
+    PathBuf::from(format!(".uwais-tmp-{}-{}", tag, timestamp))
 }

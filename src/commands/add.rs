@@ -10,7 +10,7 @@ pub fn run(part_str: &str, names: &[String], version_arg: Option<&str>) {
         return;
     }
 
-    let Some(ver) = version::resolve_structure_version(version_arg) else {
+    let Some(structure_version) = version::resolve_structure_version(version_arg) else {
         print::err("The structure version is invalid", "");
         return;
     };
@@ -27,7 +27,7 @@ pub fn run(part_str: &str, names: &[String], version_arg: Option<&str>) {
         return;
     };
 
-    let Some(template_dir) = template::embedded_dir(ver, lang) else {
+    let Some(template_dir) = template::embedded_dir(structure_version, lang) else {
         print::err("Structure template not found", "");
         return;
     };
@@ -37,13 +37,12 @@ pub fn run(part_str: &str, names: &[String], version_arg: Option<&str>) {
 
     print::info("Adding template(s)");
 
-    // Collect matching embedded __template files (Feature also scaffolds Domain)
     let templates: Vec<(&Path, &str)> = template::walk_entries(template_dir)
         .into_iter()
         .filter_map(|entry| {
             let content = entry.as_file()?.contents_utf8()?;
-            let rel = entry.path().strip_prefix(template_dir.path()).ok()?;
-            let rel_str = rel.to_string_lossy();
+            let rel_path = entry.path().strip_prefix(template_dir.path()).ok()?;
+            let rel_str = rel_path.to_string_lossy();
 
             if !rel_str.contains(template::TEMPLATE_TOKEN) {
                 return None;
@@ -57,15 +56,15 @@ pub fn run(part_str: &str, names: &[String], version_arg: Option<&str>) {
                 }
             };
 
-            matches.then_some((rel, content))
+            matches.then_some((rel_path, content))
         })
         .collect();
 
     let mut created: Vec<PathBuf> = Vec::new();
 
     for name in names {
-        for &(rel, raw) in &templates {
-            let target = resolve_target(&current_dir, rel, name);
+        for &(rel_path, raw_content) in &templates {
+            let target = resolve_target(&current_dir, rel_path, name);
 
             if target.exists() {
                 print::warn(
@@ -76,8 +75,15 @@ pub fn run(part_str: &str, names: &[String], version_arg: Option<&str>) {
             }
 
             let parent_existed = target.parent().is_some_and(Path::exists);
-            let content =
-                template::render(raw, ver, lang, &project_name, &module_name, "", Some(name));
+            let content = template::render(
+                raw_content,
+                structure_version,
+                lang,
+                &project_name,
+                &module_name,
+                "",
+                Some(name),
+            );
 
             if let Err(e) = fs::create_file(&target, &content) {
                 print::warn(
@@ -85,8 +91,8 @@ pub fn run(part_str: &str, names: &[String], version_arg: Option<&str>) {
                     &e,
                 );
 
-                for p in created.into_iter().rev() {
-                    fs::remove_any(&p);
+                for path in created.into_iter().rev() {
+                    fs::remove_any(&path);
                 }
 
                 return;
@@ -109,11 +115,13 @@ pub fn run(part_str: &str, names: &[String], version_arg: Option<&str>) {
     print::done("Adding template(s)");
 }
 
-fn resolve_target(base_dir: &Path, rel: &Path, name: &str) -> PathBuf {
+fn resolve_target(base_dir: &Path, rel_path: &Path, name: &str) -> PathBuf {
     std::iter::once(base_dir.as_os_str().to_os_string())
-        .chain(rel.components().map(|c| {
-            let s = c.as_os_str().to_string_lossy();
-            let stripped = s.strip_suffix(template::STRIP_EXT).unwrap_or(&s);
+        .chain(rel_path.components().map(|component| {
+            let segment = component.as_os_str().to_string_lossy();
+            let stripped = segment
+                .strip_suffix(template::STRIP_EXT)
+                .unwrap_or(&segment);
 
             stripped.replace(template::TEMPLATE_TOKEN, name).into()
         }))

@@ -17,12 +17,12 @@ const RUST_DEPS: &[&str] = &[
 ];
 
 pub fn run(lang: Lang, version_arg: Option<&str>) {
-    let Some(ver) = version::resolve_structure_version(version_arg) else {
+    let Some(structure_version) = version::resolve_structure_version(version_arg) else {
         print::err("The structure version is invalid", "");
         return;
     };
 
-    let Some(template_dir) = template::embedded_dir(ver, lang) else {
+    let Some(template_dir) = template::embedded_dir(structure_version, lang) else {
         print::err("Structure template not found", "");
         return;
     };
@@ -34,7 +34,7 @@ pub fn run(lang: Lang, version_arg: Option<&str>) {
 
     let mut module_name = String::new();
     let mut is_vendoring = false;
-    let mut custom_py: Option<String> = None;
+    let mut custom_python: Option<String> = None;
 
     match lang {
         Lang::Go => {
@@ -48,31 +48,31 @@ pub fn run(lang: Lang, version_arg: Option<&str>) {
         Lang::Python => {
             is_vendoring = !ask_disable("We use virtual environment (venv) by default");
 
-            let default_py = toolchain::python_cmd(&project_dir, false, None);
-            let ans = input::read(&format!(
+            let default_python = toolchain::python_cmd(&project_dir, false, None);
+            let answer = input::read(&format!(
                 "\nBy default, we use '{}' for setup. Type '{}' and press {} to use another Python command: ",
-                default_py.bright_white(),
+                default_python.bright_white(),
                 "y".bright_white().bold(),
                 "Enter".bright_white().bold()
             ));
 
-            if ans.eq_ignore_ascii_case("y") {
-                custom_py = Some(ask_python_cmd(&project_dir));
+            if answer.eq_ignore_ascii_case("y") {
+                custom_python = Some(ask_python_cmd(&project_dir));
             }
         }
 
         _ => {}
     }
 
-    let py_cmd = toolchain::python_cmd(&project_dir, false, custom_py.as_deref());
+    let python_cmd = toolchain::python_cmd(&project_dir, false, custom_python.as_deref());
 
     print_summary(
         lang,
-        ver,
+        structure_version,
         &project_name,
         &module_name,
         is_vendoring,
-        &py_cmd,
+        &python_cmd,
     );
 
     if !input::read_confirm("Do you want to continue?") {
@@ -95,14 +95,14 @@ pub fn run(lang: Lang, version_arg: Option<&str>) {
 
     let vendoring_script = match lang {
         Lang::Go if is_vendoring => "go mod vendor".to_string(),
-        Lang::Python if is_vendoring => format!("{} -m venv venv", py_cmd),
+        Lang::Python if is_vendoring => format!("{} -m venv venv", python_cmd),
         _ => String::new(),
     };
 
     if let Err(e) = copy_templates(
         template_dir,
         &project_dir,
-        ver,
+        structure_version,
         lang,
         &project_name,
         &module_name,
@@ -118,10 +118,10 @@ pub fn run(lang: Lang, version_arg: Option<&str>) {
         &project_dir,
         &module_name,
         is_vendoring,
-        custom_py.as_deref(),
+        custom_python.as_deref(),
     );
 
-    let run_hint = toolchain::run_hint(lang, &project_dir, is_vendoring, custom_py.as_deref());
+    let run_hint = toolchain::run_hint(lang, &project_dir, is_vendoring, custom_python.as_deref());
     print_success(&project_name, &run_hint);
 
     print::done("Generating");
@@ -130,7 +130,7 @@ pub fn run(lang: Lang, version_arg: Option<&str>) {
 fn copy_templates(
     template_dir: &include_dir::Dir,
     project_dir: &Path,
-    ver: &str,
+    structure_version: &str,
     lang: Lang,
     project_name: &str,
     module_name: &str,
@@ -151,15 +151,18 @@ fn copy_templates(
             continue;
         }
 
-        let rel = entry
+        let rel_path = entry
             .path()
             .strip_prefix(template_dir.path())
             .map_err(|e| e.to_string())?;
 
         let target: PathBuf = std::iter::once(project_dir.as_os_str().to_os_string())
-            .chain(rel.components().map(|c| {
-                let s = c.as_os_str().to_string_lossy();
-                s.strip_suffix(template::STRIP_EXT).unwrap_or(&s).into()
+            .chain(rel_path.components().map(|component| {
+                let segment = component.as_os_str().to_string_lossy();
+                segment
+                    .strip_suffix(template::STRIP_EXT)
+                    .unwrap_or(&segment)
+                    .into()
             }))
             .collect();
 
@@ -167,10 +170,10 @@ fn copy_templates(
             fs::create_dir_all(&target).map_err(|e| e.to_string())?;
             print::done(&format!("Create dir `{}`", print::colored_path(&target)));
         } else if let Some(file) = entry.as_file() {
-            let raw = file.contents_utf8().ok_or("Invalid UTF-8 template file")?;
+            let raw_content = file.contents_utf8().ok_or("Invalid UTF-8 template file")?;
             let content = template::render(
-                raw,
-                ver,
+                raw_content,
+                structure_version,
                 lang,
                 project_name,
                 module_name,
@@ -191,7 +194,7 @@ fn setup_project(
     dir: &Path,
     module_name: &str,
     is_vendoring: bool,
-    custom_py: Option<&str>,
+    custom_python: Option<&str>,
 ) {
     match lang {
         Lang::Go => {
@@ -209,12 +212,12 @@ fn setup_project(
 
         Lang::Python => {
             if is_vendoring {
-                let py = toolchain::python_cmd(dir, false, custom_py);
+                let python = toolchain::python_cmd(dir, false, custom_python);
 
-                if !py.is_empty() {
+                if !python.is_empty() {
                     exec::run_all(
                         dir,
-                        &[vec![py, "-m".into(), "venv".into(), "venv".into()]],
+                        &[vec![python, "-m".into(), "venv".into(), "venv".into()]],
                         SETUP_HINT,
                     );
                 }
@@ -244,9 +247,9 @@ fn setup_project(
                 exec::run_all(dir, &[vec![npm, "install".into()]], SETUP_HINT);
             }
 
-            let build_cmds: Vec<Vec<String>> = ["tsc", "tsc-alias"]
+            let build_cmds: Vec<Vec<String>> = toolchain::TS_BUILD_TOOLS
                 .iter()
-                .filter_map(|t| toolchain::find_node_tool(dir, t))
+                .filter_map(|tool| toolchain::find_node_tool(dir, tool))
                 .collect();
 
             exec::run_all(dir, &build_cmds, SETUP_HINT);
@@ -273,17 +276,17 @@ fn setup_project(
 }
 
 fn ask_project_name() -> String {
-    let mut msg = "Enter project name (ex: myproject): ";
+    let mut prompt_msg = "Enter project name (ex: myproject): ";
 
     loop {
-        let name = input::read(msg);
+        let name = input::read(prompt_msg);
 
         if name.is_empty() {
-            msg = "Project name cannot be empty. Enter another name: ";
+            prompt_msg = "Project name cannot be empty. Enter another name: ";
         } else if name.contains(' ') {
-            msg = "Project name cannot contain space. Enter another name: ";
+            prompt_msg = "Project name cannot contain space. Enter another name: ";
         } else if Path::new(&name).exists() {
-            msg = "Project already exists. Enter another name: ";
+            prompt_msg = "Project already exists. Enter another name: ";
         } else {
             return name;
         }
@@ -291,45 +294,45 @@ fn ask_project_name() -> String {
 }
 
 fn ask_non_empty(initial: &str, label: &str) -> String {
-    let mut msg = initial.to_string();
+    let mut prompt_msg = initial.to_string();
 
     loop {
-        let val = input::read(&msg);
+        let value = input::read(&prompt_msg);
 
-        if !val.is_empty() {
-            return val;
+        if !value.is_empty() {
+            return value;
         }
 
-        msg = format!("{} cannot be empty. Enter another name: ", label);
+        prompt_msg = format!("{} cannot be empty. Enter another name: ", label);
     }
 }
 
 fn ask_disable(msg: &str) -> bool {
-    let ans = input::read(&format!(
+    let answer = input::read(&format!(
         "{}, Type '{}' and press {} if you don't want to use it: ",
         msg,
         "n".bright_white().bold(),
         "Enter".bright_white().bold()
     ));
 
-    ans.eq_ignore_ascii_case("n")
+    answer.eq_ignore_ascii_case("n")
 }
 
 fn ask_python_cmd(dir: &Path) -> String {
-    let mut msg = "Enter Python command you want to use: ".to_string();
+    let mut prompt_msg = "Enter Python command you want to use: ".to_string();
 
     loop {
-        let cmd = input::read(&msg);
+        let cmd = input::read(&prompt_msg);
 
         if cmd.is_empty() {
-            msg = "Python command cannot be empty. Enter a valid command: ".into();
+            prompt_msg = "Python command cannot be empty. Enter a valid command: ".into();
         } else if !toolchain::VALID_PYTHON_CMDS.contains(&cmd.as_str()) {
-            msg = format!(
+            prompt_msg = format!(
                 "`{}` is not a recognized Python command. Enter a valid command: ",
                 cmd.bright_red()
             );
         } else if !exec::exists(dir, &[&cmd]) {
-            msg = format!(
+            prompt_msg = format!(
                 "`{}` does not exist on this system. Enter an existing one: ",
                 cmd.bright_red()
             );
@@ -341,11 +344,11 @@ fn ask_python_cmd(dir: &Path) -> String {
 
 fn print_summary(
     lang: Lang,
-    ver: &str,
+    structure_version: &str,
     project: &str,
     module: &str,
-    vendoring: bool,
-    py_cmd: &str,
+    is_vendoring: bool,
+    python_cmd: &str,
 ) {
     println!("\n");
     print::info("Project Summary");
@@ -354,18 +357,21 @@ fn print_summary(
         "\nLanguage: {}",
         lang.display_name().bright_magenta().bold()
     );
-    println!("Structure version: {}", ver.bright_yellow().bold());
+    println!(
+        "Structure version: {}",
+        structure_version.bright_yellow().bold()
+    );
     println!("Project name: {}", project);
 
     if lang == Lang::Go {
         println!("Go module: {}", module);
-        println!("Vendoring: {}", if vendoring { "yes" } else { "no" });
+        println!("Vendoring: {}", if is_vendoring { "yes" } else { "no" });
     } else if lang == Lang::Python {
         println!(
             "Virtual environment (venv): {}",
-            if vendoring { "yes" } else { "no" }
+            if is_vendoring { "yes" } else { "no" }
         );
-        println!("Python command: {}", py_cmd.bright_cyan());
+        println!("Python command: {}", python_cmd.bright_cyan());
     }
 
     println!("\n");

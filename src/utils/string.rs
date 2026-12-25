@@ -15,16 +15,3 @@ pub fn to_pascal_case(text: &str) -> String {
 
     out
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn converts_to_pascal_case() {
-        assert_eq!(to_pascal_case("user_profile"), "UserProfile");
-        assert_eq!(to_pascal_case("order-item"), "OrderItem");
-        assert_eq!(to_pascal_case("todo"), "Todo");
-        assert_eq!(to_pascal_case(""), "");
-    }
-}

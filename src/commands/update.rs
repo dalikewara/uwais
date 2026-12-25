@@ -7,6 +7,11 @@ use crate::core::source;
 use crate::utils::{exec, fs as ufs, os, print};
 
 const UPDATER_PREFIX: &str = "latest-";
+const RETRY_DELAY_MS: u64 = 100;
+const CLEARANCE_MAX_RETRIES: u8 = 20;
+const INSTALLER_URL: &str = "https://github.com/dalikewara/uwais/releases/latest";
+const INSTALL_SCRIPT_URL: &str =
+    "https://raw.githubusercontent.com/dalikewara/uwais/master/install.sh";
 
 pub fn run() {
     let (_, exe_name, exe_dir) = os::current_exe();
@@ -15,7 +20,7 @@ pub fn run() {
     print::info("Getting the latest update");
 
     let (binary_path, temp_dir) = match source::download_latest_binary(&exe_name) {
-        Ok(res) => res,
+        Ok(result) => result,
         Err(e) => {
             print::err("Getting the latest update", &e);
             exit(1);
@@ -59,7 +64,7 @@ pub fn run_updater_task() {
             break;
         }
 
-        thread::sleep(Duration::from_millis(100));
+        thread::sleep(Duration::from_millis(RETRY_DELAY_MS));
     }
 }
 
@@ -72,12 +77,12 @@ pub fn run_updater_clearance() {
 
     let updater_path = exe_dir.join(format!("{}{}", UPDATER_PREFIX, exe_name));
 
-    for _ in 0..20 {
+    for _ in 0..CLEARANCE_MAX_RETRIES {
         if !updater_path.is_file() || fs::remove_file(&updater_path).is_ok() {
             return;
         }
 
-        thread::sleep(Duration::from_millis(100));
+        thread::sleep(Duration::from_millis(RETRY_DELAY_MS));
     }
 }
 
@@ -99,15 +104,13 @@ fn print_copy_error(msg: &str) {
         println!("\n  1. Open Command Prompt or PowerShell as Administrator");
         println!("  2. Run: uwais update\n");
         println!("Alternatively, download the latest installer from:");
-        println!("  https://github.com/dalikewara/uwais/releases/latest");
+        println!("  {}", INSTALLER_URL);
     } else {
         print::err("Permission denied - Elevated privileges required", "");
         print::warn("Please run this command with sudo", "");
 
         println!("\n  sudo uwais update\n");
         println!("Or reinstall using:");
-        println!(
-            "  curl -sSL https://raw.githubusercontent.com/dalikewara/uwais/master/install.sh | sh"
-        );
+        println!("  curl -sSL {} | sh", INSTALL_SCRIPT_URL);
     }
 }

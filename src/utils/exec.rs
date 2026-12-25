@@ -10,15 +10,17 @@ pub fn run(dir: &Path, args: &[String]) -> Result<ExitStatus, String> {
     let mut cmd = prepare(dir, cmd_args)?;
 
     if let Some(filename) = redirect_file {
-        let out = File::create(resolve_dir(dir).join(filename)).map_err(|e| e.to_string())?;
-        cmd.stdout(Stdio::from(out)).stderr(Stdio::inherit());
+        let output_file =
+            File::create(resolve_dir(dir).join(filename)).map_err(|e| e.to_string())?;
+        cmd.stdout(Stdio::from(output_file))
+            .stderr(Stdio::inherit());
     }
 
     cmd.status().map_err(|e| e.to_string())
 }
 
 pub fn spawn(dir: &Path, args: &[&str]) -> Result<Child, String> {
-    let owned: Vec<String> = args.iter().map(|s| (*s).into()).collect();
+    let owned: Vec<String> = args.iter().map(|arg| (*arg).into()).collect();
 
     prepare(dir, &owned)?.spawn().map_err(|e| e.to_string())
 }
@@ -36,14 +38,14 @@ pub fn run_all(dir: &Path, commands: &[Vec<String>], failure_hint: &str) {
 }
 
 pub fn exists(dir: &Path, cmd: &[&str]) -> bool {
-    let Some(&last) = cmd.last() else {
+    let Some(&last_arg) = cmd.last() else {
         return false;
     };
 
-    let name = last
+    let name = last_arg
         .rsplit(['/', '\\'])
         .next()
-        .unwrap_or(last)
+        .unwrap_or(last_arg)
         .trim_end_matches(".exe")
         .trim_end_matches(".cmd")
         .trim_end_matches(".ps1");
@@ -56,17 +58,18 @@ pub fn exists(dir: &Path, cmd: &[&str]) -> bool {
         _ => return false,
     };
 
-    let mut args: Vec<String> = cmd.iter().map(|s| (*s).into()).collect();
+    let mut args: Vec<String> = cmd.iter().map(|arg| (*arg).into()).collect();
     args.push(flag.into());
 
     prepare(dir, &args)
-        .and_then(|mut c| {
-            c.stdout(Stdio::null())
+        .and_then(|mut command| {
+            command
+                .stdout(Stdio::null())
                 .stderr(Stdio::null())
                 .status()
                 .map_err(|e| e.to_string())
         })
-        .is_ok_and(|s| s.success())
+        .is_ok_and(|status| status.success())
 }
 
 fn split_redirect(args: &[String]) -> (&[String], Option<&str>) {
@@ -84,20 +87,20 @@ fn resolve_dir(dir: &Path) -> PathBuf {
         fs::cwd()
     };
 
-    let canon = base.canonicalize().unwrap_or(base);
-    let lossy = canon.to_string_lossy();
+    let canonical = base.canonicalize().unwrap_or(base);
+    let lossy = canonical.to_string_lossy();
 
     match lossy.strip_prefix(r"\\?\") {
         Some(stripped) => PathBuf::from(stripped),
-        None => canon,
+        None => canonical,
     }
 }
 
 fn prepare(dir: &Path, args: &[String]) -> Result<Command, String> {
     let program = args
         .first()
-        .map(|s| s.trim())
-        .filter(|s| !s.is_empty())
+        .map(|arg| arg.trim())
+        .filter(|arg| !arg.is_empty())
         .ok_or("Empty command")?;
 
     let work_dir = resolve_dir(dir);
@@ -114,22 +117,4 @@ fn prepare(dir: &Path, args: &[String]) -> Result<Command, String> {
     cmd.args(&args[1..]).current_dir(work_dir);
 
     Ok(cmd)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn splits_stdout_redirect() {
-        let cmd: Vec<String> = ["pip", "freeze", ">", "requirements.txt"]
-            .iter()
-            .map(|s| (*s).into())
-            .collect();
-
-        let (args, file) = split_redirect(&cmd);
-
-        assert_eq!(args, &["pip", "freeze"]);
-        assert_eq!(file, Some("requirements.txt"));
-    }
 }

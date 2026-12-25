@@ -5,6 +5,8 @@ use toml::Value as Toml;
 
 use crate::utils::{fs as ufs, print};
 
+const RUST_MOD_FILES: &[&str] = &["lib.rs", "mod.rs"];
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Lang {
     Go,
@@ -109,22 +111,23 @@ impl Lang {
         match self {
             Self::Go => fs::read_to_string(dir.join("go.mod"))
                 .ok()
-                .and_then(|s| {
-                    s.lines()
-                        .find_map(|l| l.strip_prefix("module "))
+                .and_then(|content| {
+                    content
+                        .lines()
+                        .find_map(|line| line.strip_prefix("module "))
                         .and_then(|rest| rest.split_whitespace().next())
                         .map(String::from)
                 })
                 .unwrap_or_default(),
 
             Self::Python => read_toml(dir.join("pyproject.toml"), "project", "name")
-                .filter(|s| !s.is_empty())
+                .filter(|name| !name.is_empty())
                 .unwrap_or_else(|| ufs::dir_name(dir)),
 
             Self::TypeScript | Self::NodeJS => fs::read_to_string(dir.join("package.json"))
                 .ok()
-                .and_then(|s| serde_json::from_str::<Json>(&s).ok())
-                .and_then(|j| j.get("name")?.as_str().map(String::from))
+                .and_then(|content| serde_json::from_str::<Json>(&content).ok())
+                .and_then(|json| json.get("name")?.as_str().map(String::from))
                 .unwrap_or_default(),
 
             Self::Rust => read_toml(dir.join("Cargo.toml"), "package", "name").unwrap_or_default(),
@@ -141,29 +144,39 @@ impl Lang {
         };
 
         let mod_name = if target.is_file() {
-            target.file_stem().and_then(|s| s.to_str()).unwrap_or("")
+            target
+                .file_stem()
+                .and_then(|stem| stem.to_str())
+                .unwrap_or("")
         } else {
-            target.file_name().and_then(|s| s.to_str()).unwrap_or("")
+            target
+                .file_name()
+                .and_then(|name| name.to_str())
+                .unwrap_or("")
         };
 
         if mod_name.is_empty() || mod_name == "mod" {
             return;
         }
 
-        let stmt = format!("pub mod {};", mod_name);
+        let statement = format!("pub mod {};", mod_name);
 
-        for file in ["lib.rs", "mod.rs"] {
+        for file in RUST_MOD_FILES {
             let mod_path = parent.join(file);
 
             let Ok(content) = fs::read_to_string(&mod_path) else {
                 continue;
             };
 
-            if content.contains(&stmt) {
+            if content.contains(&statement) {
                 continue;
             }
 
-            let updated = format!("{}\n{}\n", content.trim_end_matches(['\r', '\n']), stmt);
+            let updated = format!(
+                "{}\n{}\n",
+                content.trim_end_matches(['\r', '\n']),
+                statement
+            );
 
             if fs::write(&mod_path, updated).is_ok() {
                 print::done(&format!(
@@ -177,7 +190,7 @@ impl Lang {
 }
 
 fn has_any(dir: &Path, files: &[&str]) -> bool {
-    files.iter().any(|f| dir.join(f).exists())
+    files.iter().any(|file| dir.join(file).exists())
 }
 
 fn has_ext(dir: &Path, ext: &str) -> bool {
@@ -186,7 +199,13 @@ fn has_ext(dir: &Path, ext: &str) -> bool {
         .into_iter()
         .flatten()
         .flatten()
-        .any(|e| e.path().extension().and_then(|s| s.to_str()) == Some(ext))
+        .any(|entry| {
+            entry
+                .path()
+                .extension()
+                .and_then(|file_ext| file_ext.to_str())
+                == Some(ext)
+        })
 }
 
 fn read_toml(path: PathBuf, section: &str, key: &str) -> Option<String> {

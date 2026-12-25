@@ -95,8 +95,8 @@ pub fn run() {
         dash,
         version::STRUCTURE_VERSION
     );
-    for v in version::AVAILABLE_STRUCTURE_VERSIONS {
-        println!("  {} {}", dash, v);
+    for structure_version in version::AVAILABLE_STRUCTURE_VERSIONS {
+        println!("  {} {}", dash, structure_version);
     }
     println!(
         "{} A {} project can be one of these:",

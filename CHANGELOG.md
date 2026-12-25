@@ -11,6 +11,7 @@
   - Added SHA256 checksums (`SHA256SUMS-*.txt`) and GitHub Build Provenance Attestations to releases
   - Embedded Windows PE version metadata into `uwais.exe` via `build.rs`
   - Upgraded GitHub Actions in `release.yml` to Node.js 24 compatible versions
+  - Fixed macOS release archive binary naming (`release-macos.sh`) and archive matching in `install.sh`
   - Updated `README.md`
 
 - **v2.1.0 - v2.1.10** (2026-05-30 - 2026-08-01)

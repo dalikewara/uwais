@@ -73,13 +73,13 @@ get_latest_release_url() {
 
     case "$PLATFORM" in
         linux)
-            ASSET_PATTERN="linux.tar.gz"
+            ASSET_PATTERN='linux\.tar\.gz"'
             ;;
         macos)
-            ASSET_PATTERN="macos.zip"
+            ASSET_PATTERN='macos\.tar\.gz"'
             ;;
         windows)
-            ASSET_PATTERN="windows-installer.exe"
+            ASSET_PATTERN='windows-installer\.exe"'
             ;;
     esac
 
@@ -98,6 +98,7 @@ get_latest_release_url() {
 download_file() {
     print_info "Downloading $FILENAME..."
 
+    rm -rf "$TMP_DIR"
     mkdir -p "$TMP_DIR"
 
     DOWNLOAD_PATH="$TMP_DIR/$FILENAME"

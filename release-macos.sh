@@ -12,13 +12,13 @@ cargo build --release --target "${TARGET}"
 
 rm -rf dist
 mkdir -p dist
-cp "target/${TARGET}/release/${PROJECT_NAME}" "dist/${NAME}"
+cp "target/${TARGET}/release/${PROJECT_NAME}" "dist/${PROJECT_NAME}"
 
 (
     cd dist
-    zip "${NAME}.zip" "${NAME}"
-    tar -czf "${NAME}.tar.gz" "${NAME}"
-    rm -f "${NAME}"
+    zip "${NAME}.zip" "${PROJECT_NAME}"
+    tar -czf "${NAME}.tar.gz" "${PROJECT_NAME}"
+    rm -f "${PROJECT_NAME}"
     shasum -a 256 "${NAME}.zip" "${NAME}.tar.gz" > SHA256SUMS-macos.txt
 )
 

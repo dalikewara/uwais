@@ -101,7 +101,7 @@ This refers to the version of the generated project structure. Different version
 
 > The current default project structure version is `v4`.
 
-# 🗄 Project Structure (v4)
+# 🗄 Project Structure
 
 To implement the concept of Clean Architecture and Feature-Driven Design, and to keep them as simple and understandable as
 possible, Uwais structures the project like this:

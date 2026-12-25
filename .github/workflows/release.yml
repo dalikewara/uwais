@@ -15,7 +15,7 @@ jobs:
       attestations: write
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install dependencies
         run: |
@@ -31,12 +31,12 @@ jobs:
         run: bash ./release-linux.sh
 
       - name: Attest Linux release artifacts
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: 'dist/uwais-*'
 
       - name: Upload Linux Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: dist/*
         env:
@@ -51,7 +51,7 @@ jobs:
       attestations: write
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install dependencies
         run: brew install zip
@@ -65,12 +65,12 @@ jobs:
         run: bash ./release-macos.sh
 
       - name: Attest macOS release artifacts
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: 'dist/uwais-*'
 
       - name: Upload macOS Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: dist/*
         env:
@@ -88,7 +88,7 @@ jobs:
       SIGNPATH_ENABLED: ${{ vars.SIGNPATH_ENABLED }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Resolve release env
         shell: bash
@@ -106,7 +106,7 @@ jobs:
       - name: Upload unsigned Windows binary for SignPath
         if: ${{ vars.SIGNPATH_ENABLED == 'true' }}
         id: upload-unsigned-bin
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: unsigned-uwais-exe
           path: stage/uwais.exe
@@ -144,7 +144,7 @@ jobs:
       - name: Upload unsigned Windows installer for SignPath
         if: ${{ vars.SIGNPATH_ENABLED == 'true' }}
         id: upload-unsigned-installer
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: unsigned-uwais-installer
           path: dist/uwais-v${{ env.UWAIS_VERSION }}-x86_64-${{ env.UWAIS_WIN_SUFFIX }}-installer.exe
@@ -179,7 +179,7 @@ jobs:
         run: bash ./release-windows.sh checksums
 
       - name: Attest Windows release artifacts
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: |
             dist/uwais-v${{ env.UWAIS_VERSION }}-x86_64-${{ env.UWAIS_WIN_SUFFIX }}.exe
@@ -187,7 +187,7 @@ jobs:
             dist/uwais-v${{ env.UWAIS_VERSION }}-x86_64-${{ env.UWAIS_WIN_SUFFIX }}-installer.exe
 
       - name: Upload Windows Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: |
             dist/uwais-v${{ env.UWAIS_VERSION }}-x86_64-${{ env.UWAIS_WIN_SUFFIX }}.exe

@@ -13,6 +13,7 @@
   - Fixed macOS release archive binary naming (`release-macos.sh`) and archive matching in `install.sh`
   - Used explicit `unsigned-windows` naming for Windows release binaries and installer
   - Enhanced `push.sh` to automatically use the current active Git branch
+  - Added PE version metadata and `AppId` to the Windows installer (`release-windows.sh`) and removed unused `once_cell` dependency
   - Updated `README.md`
 
 - **v2.1.0 - v2.1.10** (2026-05-30 - 2026-08-01)

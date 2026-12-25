@@ -28,10 +28,18 @@ ps_cmd "Compress-Archive -Path 'stage/${PROJECT_NAME}.exe' -DestinationPath 'dis
 
 cat << 'EOF' > installer.iss
 [Setup]
+AppId=com.dalikewara.uwais
 AppName=uwais
 AppVersion={#MyAppVersion}
 AppPublisher=Dali Kewara
 AppPublisherURL=https://github.com/dalikewara/uwais
+AppSupportURL=https://github.com/dalikewara/uwais/issues
+AppUpdatesURL=https://github.com/dalikewara/uwais/releases
+VersionInfoVersion={#MyAppVersion}
+VersionInfoProductName=Uwais
+VersionInfoDescription=Uwais Project Structure Generator Installer
+VersionInfoCompany=Dali Kewara
+VersionInfoCopyright=Copyright (c) 2024 Dali Kewara
 PrivilegesRequired=lowest
 DefaultDirName={localappdata}\uwais
 DefaultGroupName=uwais
@@ -96,6 +104,8 @@ MSYS_NO_PATHCONV=1 "${ISCC}" \
     "/DMyAppVersion=${VERSION}" \
     "/Odist" \
     installer.iss
+
+rm -f installer.iss
 
 (
     cd dist

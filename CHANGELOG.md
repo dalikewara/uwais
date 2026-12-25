@@ -6,12 +6,12 @@
   - Refactored `release.yml`, code and structure
   - Improved Windows installer and app version
   - Switched the license to **Apache-2.0**
-  - Prepared the sign path for Windows release
   - Created `release-linux.sh`, `release-macos.sh`, and `release-windows.sh`
   - Added SHA256 checksums (`SHA256SUMS-*.txt`) and GitHub Build Provenance Attestations to releases
   - Embedded Windows PE version metadata into `uwais.exe` via `build.rs`
   - Upgraded GitHub Actions in `release.yml` to Node.js 24 compatible versions
   - Fixed macOS release archive binary naming (`release-macos.sh`) and archive matching in `install.sh`
+  - Used explicit `unsigned-windows` naming for Windows release binaries and installer
   - Updated `README.md`
 
 - **v2.1.0 - v2.1.10** (2026-05-30 - 2026-08-01)

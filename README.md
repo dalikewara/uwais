@@ -40,6 +40,31 @@ If you are using WSL or a tool like Git Bash, you can use the `curl` command men
 
 If you prefer to install Uwais manually, download the archive for your operating system from the [GitHub release Page](https://github.com/dalikewara/uwais/releases). Once extracted, you will find an executable file. You should place this file in a directory included in your system's PATH (e.g., `/usr/local/bin` on Linux) so it can be easily accessed from the command line.
 
+### Verifying Releases
+
+Every GitHub release includes SHA256 checksums (`SHA256SUMS-*.txt`) and signed [GitHub Build Provenance Attestations](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations/using-artifact-attestations-to-establish-provenance-for-builds) proving each binary was built directly by this repository's public GitHub Actions workflow.
+
+**Verify SHA256 checksum:**
+
+```bash
+# Linux
+sha256sum -c SHA256SUMS-linux.txt
+
+# macOS
+shasum -a 256 -c SHA256SUMS-macos.txt
+```
+
+```powershell
+# Windows (PowerShell) — compare output against SHA256SUMS-windows.txt
+Get-FileHash <downloaded-file> -Algorithm SHA256
+```
+
+**Verify build provenance (requires [GitHub CLI](https://cli.github.com/)):**
+
+```bash
+gh attestation verify <downloaded-file> --repo dalikewara/uwais
+```
+
 ### Upgrade
 
 If you already have Uwais installed, simply run the following command to upgrade to the latest version:

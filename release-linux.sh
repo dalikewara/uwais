@@ -19,6 +19,12 @@ tar -czf "dist/${PKG_NAME}.tar.gz" -C "${PKG_DIR}" .
 zip -r "dist/${PKG_NAME}.zip" -j "${PKG_DIR}"
 rm -rf "${PKG_DIR}"
 
+(
+    cd dist
+    sha256sum "${PKG_NAME}.tar.gz" "${PKG_NAME}.zip" > SHA256SUMS-linux.txt
+)
+
 echo "Packaged:"
 echo "  dist/${PKG_NAME}.tar.gz"
 echo "  dist/${PKG_NAME}.zip"
+echo "  dist/SHA256SUMS-linux.txt"

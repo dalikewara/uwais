@@ -145,6 +145,20 @@ EOF
     echo "  dist/${INSTALLER_NAME}.exe"
 }
 
+cmd_checksums() {
+    (
+        cd dist
+        sha256sum \
+            "${BASE_NAME}.exe" \
+            "${BASE_NAME}.zip" \
+            "${INSTALLER_NAME}.exe" \
+            > SHA256SUMS-windows.txt
+    )
+
+    echo "Generated checksums:"
+    echo "  dist/SHA256SUMS-windows.txt"
+}
+
 cmd_cleanup_unsigned() {
     local tag="${GITHUB_REF_NAME:?GITHUB_REF_NAME is required}"
 
@@ -175,13 +189,17 @@ case "${1:-all}" in
     cleanup-unsigned)
         cmd_cleanup_unsigned
         ;;
+    checksums)
+        cmd_checksums
+        ;;
     all)
         cmd_build
         cmd_package
         cmd_installer
+        cmd_checksums
         ;;
     *)
-        echo "Usage: $0 [all|env|build|apply-signed <src_dir> <dest_file>|package|installer|cleanup-unsigned]" >&2
+        echo "Usage: $0 [all|env|build|apply-signed <src_dir> <dest_file>|package|installer|cleanup-unsigned|checksums]" >&2
         exit 1
         ;;
 esac

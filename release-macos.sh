@@ -19,8 +19,10 @@ cp "target/${TARGET}/release/${PROJECT_NAME}" "dist/${NAME}"
     zip "${NAME}.zip" "${NAME}"
     tar -czf "${NAME}.tar.gz" "${NAME}"
     rm -f "${NAME}"
+    shasum -a 256 "${NAME}.zip" "${NAME}.tar.gz" > SHA256SUMS-macos.txt
 )
 
 echo "Packaged:"
 echo "  dist/${NAME}.zip"
 echo "  dist/${NAME}.tar.gz"
+echo "  dist/SHA256SUMS-macos.txt"

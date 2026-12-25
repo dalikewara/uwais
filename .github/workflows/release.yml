@@ -79,120 +79,35 @@ jobs:
   build-windows:
     name: Build & Installer (Windows)
     runs-on: windows-2025
-    environment: release
     permissions:
       contents: write
       id-token: write
       attestations: write
-    env:
-      SIGNPATH_ENABLED: ${{ vars.SIGNPATH_ENABLED }}
 
     steps:
       - uses: actions/checkout@v7
-
-      - name: Resolve release env
-        shell: bash
-        run: bash ./release-windows.sh env >> "$GITHUB_ENV"
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-pc-windows-msvc
 
-      - name: Build Windows binary
-        shell: bash
-        run: bash ./release-windows.sh build
-
-      - name: Upload unsigned Windows binary for SignPath
-        if: ${{ vars.SIGNPATH_ENABLED == 'true' }}
-        id: upload-unsigned-bin
-        uses: actions/upload-artifact@v7
-        with:
-          name: unsigned-uwais-exe
-          path: stage/uwais.exe
-          retention-days: 1
-
-      - name: Sign Windows binary via SignPath
-        if: ${{ vars.SIGNPATH_ENABLED == 'true' }}
-        uses: signpath/github-action-submit-signing-request@v3
-        with:
-          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
-          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'uwais' }}
-          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
-          github-artifact-id: ${{ steps.upload-unsigned-bin.outputs.artifact-id }}
-          wait-for-completion: true
-          output-artifact-directory: signed-bin
-
-      - name: Apply signed Windows binary
-        if: ${{ vars.SIGNPATH_ENABLED == 'true' }}
-        shell: bash
-        run: bash ./release-windows.sh apply-signed signed-bin stage/uwais.exe
-
-      - name: Package Windows binaries
-        shell: bash
-        run: bash ./release-windows.sh package
-
       - name: Install Inno Setup
         shell: cmd
         run: choco install innosetup --no-progress
 
-      - name: Create Windows Installer
+      - name: Build & Package Windows
         shell: bash
-        run: bash ./release-windows.sh installer
-
-      - name: Upload unsigned Windows installer for SignPath
-        if: ${{ vars.SIGNPATH_ENABLED == 'true' }}
-        id: upload-unsigned-installer
-        uses: actions/upload-artifact@v7
-        with:
-          name: unsigned-uwais-installer
-          path: dist/uwais-v${{ env.UWAIS_VERSION }}-x86_64-${{ env.UWAIS_WIN_SUFFIX }}-installer.exe
-          retention-days: 1
-
-      - name: Sign Windows installer via SignPath
-        if: ${{ vars.SIGNPATH_ENABLED == 'true' }}
-        uses: signpath/github-action-submit-signing-request@v3
-        with:
-          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
-          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'uwais' }}
-          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
-          github-artifact-id: ${{ steps.upload-unsigned-installer.outputs.artifact-id }}
-          wait-for-completion: true
-          output-artifact-directory: signed-installer
-
-      - name: Apply signed Windows installer
-        if: ${{ vars.SIGNPATH_ENABLED == 'true' }}
-        shell: bash
-        run: bash ./release-windows.sh apply-signed signed-installer "dist/uwais-v${UWAIS_VERSION}-x86_64-${UWAIS_WIN_SUFFIX}-installer.exe"
-
-      - name: Remove previous unsigned Windows assets from Release
-        if: ${{ vars.SIGNPATH_ENABLED == 'true' }}
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: bash ./release-windows.sh cleanup-unsigned
-
-      - name: Generate SHA256 checksums
-        shell: bash
-        run: bash ./release-windows.sh checksums
+        run: bash ./release-windows.sh
 
       - name: Attest Windows release artifacts
         uses: actions/attest-build-provenance@v4
         with:
-          subject-path: |
-            dist/uwais-v${{ env.UWAIS_VERSION }}-x86_64-${{ env.UWAIS_WIN_SUFFIX }}.exe
-            dist/uwais-v${{ env.UWAIS_VERSION }}-x86_64-${{ env.UWAIS_WIN_SUFFIX }}.zip
-            dist/uwais-v${{ env.UWAIS_VERSION }}-x86_64-${{ env.UWAIS_WIN_SUFFIX }}-installer.exe
+          subject-path: 'dist/uwais-*'
 
       - name: Upload Windows Release
         uses: softprops/action-gh-release@v3
         with:
-          files: |
-            dist/uwais-v${{ env.UWAIS_VERSION }}-x86_64-${{ env.UWAIS_WIN_SUFFIX }}.exe
-            dist/uwais-v${{ env.UWAIS_VERSION }}-x86_64-${{ env.UWAIS_WIN_SUFFIX }}.zip
-            dist/uwais-v${{ env.UWAIS_VERSION }}-x86_64-${{ env.UWAIS_WIN_SUFFIX }}-installer.exe
-            dist/SHA256SUMS-windows.txt
+          files: dist/*
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

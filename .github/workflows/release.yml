@@ -11,6 +11,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
+      attestations: write
 
     steps:
       - uses: actions/checkout@v4
@@ -28,6 +30,11 @@ jobs:
       - name: Build & Package Linux
         run: bash ./release-linux.sh
 
+      - name: Attest Linux release artifacts
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: 'dist/uwais-*'
+
       - name: Upload Linux Release
         uses: softprops/action-gh-release@v2
         with:
@@ -40,6 +47,8 @@ jobs:
     runs-on: macos-15
     permissions:
       contents: write
+      id-token: write
+      attestations: write
 
     steps:
       - uses: actions/checkout@v4
@@ -55,6 +64,11 @@ jobs:
       - name: Build & Package macOS
         run: bash ./release-macos.sh
 
+      - name: Attest macOS release artifacts
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: 'dist/uwais-*'
+
       - name: Upload macOS Release
         uses: softprops/action-gh-release@v2
         with:
@@ -68,6 +82,8 @@ jobs:
     environment: release
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     env:
       SIGNPATH_ENABLED: ${{ vars.SIGNPATH_ENABLED }}
 
@@ -158,6 +174,18 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash ./release-windows.sh cleanup-unsigned
 
+      - name: Generate SHA256 checksums
+        shell: bash
+        run: bash ./release-windows.sh checksums
+
+      - name: Attest Windows release artifacts
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            dist/uwais-v${{ env.UWAIS_VERSION }}-x86_64-${{ env.UWAIS_WIN_SUFFIX }}.exe
+            dist/uwais-v${{ env.UWAIS_VERSION }}-x86_64-${{ env.UWAIS_WIN_SUFFIX }}.zip
+            dist/uwais-v${{ env.UWAIS_VERSION }}-x86_64-${{ env.UWAIS_WIN_SUFFIX }}-installer.exe
+
       - name: Upload Windows Release
         uses: softprops/action-gh-release@v2
         with:
@@ -165,5 +193,6 @@ jobs:
             dist/uwais-v${{ env.UWAIS_VERSION }}-x86_64-${{ env.UWAIS_WIN_SUFFIX }}.exe
             dist/uwais-v${{ env.UWAIS_VERSION }}-x86_64-${{ env.UWAIS_WIN_SUFFIX }}.zip
             dist/uwais-v${{ env.UWAIS_VERSION }}-x86_64-${{ env.UWAIS_WIN_SUFFIX }}-installer.exe
+            dist/SHA256SUMS-windows.txt
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

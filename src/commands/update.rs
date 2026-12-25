@@ -16,7 +16,6 @@ const INSTALL_SCRIPT_URL: &str =
 pub fn run() {
     let (_, exe_name, exe_dir) = os::current_exe();
 
-    print::info("Checking latest Uwais source");
     print::info("Getting the latest update");
 
     let (binary_path, temp_dir) = match source::download_latest_binary(&exe_name) {
@@ -101,16 +100,16 @@ fn print_copy_error(msg: &str) {
         print::err("Access denied - Administrator privileges required", "");
         print::warn("Please run this command as Administrator", "");
 
-        println!("\n  1. Open Command Prompt or PowerShell as Administrator");
-        println!("  2. Run: uwais update\n");
-        println!("Alternatively, download the latest installer from:");
-        println!("  {}", INSTALLER_URL);
+        print::plain("\n  1. Open Command Prompt or PowerShell as Administrator");
+        print::plain("  2. Run: uwais update\n");
+        print::plain("Alternatively, download the latest installer from:");
+        print::plain(&format!("  {}", INSTALLER_URL));
     } else {
         print::err("Permission denied - Elevated privileges required", "");
         print::warn("Please run this command with sudo", "");
 
-        println!("\n  sudo uwais update\n");
-        println!("Or reinstall using:");
-        println!("  curl -sSL {} | sh", INSTALL_SCRIPT_URL);
+        print::plain("\n  sudo uwais update\n");
+        print::plain("Or reinstall using:");
+        print::plain(&format!("  curl -sSL {} | sh", INSTALL_SCRIPT_URL));
     }
 }

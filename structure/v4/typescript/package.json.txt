@@ -5,13 +5,16 @@
   "author": "",
   "license": "",
   "main": "./dist/main.js",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "build": "./node_modules/.bin/tsc || tsc && ./node_modules/.bin/tsc-alias || tsc-alias",
     "start": "node ./dist/main.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "dependencies": {
-    "hyper-express": "^6.17.3"
+    "hyper-express": "^7.0.0"
   },
   "devDependencies": {
     "ts-node": "^10.9.2",

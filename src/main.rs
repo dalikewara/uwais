@@ -8,6 +8,8 @@ use crate::core::cli::Command;
 use crate::utils::{os, print};
 
 fn main() {
+    print::init();
+
     if !os::is_supported() {
         print::err("The current OS is not supported", "");
         exit(1);

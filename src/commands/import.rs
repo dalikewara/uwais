@@ -218,7 +218,7 @@ fn ask_rename(dst: &Path, rel_path: &Path, lang: Lang) -> Option<PathBuf> {
         ),
         "",
     );
-    println!();
+    print::plain("");
 
     if !input::read_confirm("Do you want to copy and rename the imported file/directory?") {
         print::warn(&format!("Skipping: {}", print::colored_path(rel_path)), "");
@@ -247,14 +247,13 @@ fn ask_rename(dst: &Path, rel_path: &Path, lang: Lang) -> Option<PathBuf> {
             continue;
         }
 
-        println!();
+        print::plain("");
         return Some(candidate);
     }
 }
 
 fn copy_file(src: &Path, dst: &Path, lang: Lang, src_module: &str, dst_module: &str) {
     let label = format!("Create file `{}`", print::colored_path(dst));
-    print::info(&label);
 
     if dst.exists() {
         print::warn(

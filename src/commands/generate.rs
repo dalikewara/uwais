@@ -27,7 +27,7 @@ pub fn run(lang: Lang, version_arg: Option<&str>) {
         return;
     };
 
-    println!();
+    print::plain("");
 
     let project_name = ask_project_name();
     let project_dir = PathBuf::from(&project_name);
@@ -350,50 +350,57 @@ fn print_summary(
     is_vendoring: bool,
     python_cmd: &str,
 ) {
-    println!("\n");
+    print::plain("\n");
     print::info("Project Summary");
 
-    println!(
+    print::plain(&format!(
         "\nLanguage: {}",
         lang.display_name().bright_magenta().bold()
-    );
-    println!(
+    ));
+    print::plain(&format!(
         "Structure version: {}",
         structure_version.bright_yellow().bold()
-    );
-    println!("Project name: {}", project);
+    ));
+    print::plain(&format!("Project name: {}", project));
 
     if lang == Lang::Go {
-        println!("Go module: {}", module);
-        println!("Vendoring: {}", if is_vendoring { "yes" } else { "no" });
+        print::plain(&format!("Go module: {}", module));
+        print::plain(&format!(
+            "Vendoring: {}",
+            if is_vendoring { "yes" } else { "no" }
+        ));
     } else if lang == Lang::Python {
-        println!(
+        print::plain(&format!(
             "Virtual environment (venv): {}",
             if is_vendoring { "yes" } else { "no" }
-        );
-        println!("Python command: {}", python_cmd.bright_cyan());
+        ));
+        print::plain(&format!("Python command: {}", python_cmd.bright_cyan()));
     }
 
-    println!("\n");
+    print::plain("\n");
 }
 
 fn print_success(project: &str, run_cmd: &str) {
-    println!();
+    print::plain("");
     print::info("Project Generated");
 
-    println!("\nTo get started, you can enter to your project directory:\n");
-    println!("    {} {}", "cd".bright_cyan(), project.bright_cyan());
+    print::plain("\nTo get started, you can enter to your project directory:\n");
+    print::plain(&format!(
+        "    {} {}",
+        "cd".bright_cyan(),
+        project.bright_cyan()
+    ));
 
-    println!("\nthen, run your application (for example):\n");
-    println!("    {}", run_cmd.bright_cyan());
+    print::plain("\nthen, run your application (for example):\n");
+    print::plain(&format!("    {}", run_cmd.bright_cyan()));
 
-    println!("\nOnce the application is running, it will be available at:\n");
-    println!("    {}", "http://localhost:8080".bright_blue());
+    print::plain("\nOnce the application is running, it will be available at:\n");
+    print::plain(&format!("    {}", "http://localhost:8080".bright_blue()));
 
-    println!("\nFor example, you can try:\n");
-    println!(
+    print::plain("\nFor example, you can try:\n");
+    print::plain(&format!(
         "    {} {}\n",
         "curl".bright_cyan(),
         "http://localhost:8080/todos".bright_blue()
-    );
+    ));
 }

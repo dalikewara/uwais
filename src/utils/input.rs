@@ -1,6 +1,8 @@
 use colored::Colorize;
 use std::io::{self, Write};
 
+use crate::utils::print;
+
 pub fn read(msg: &str) -> String {
     print!("{}", msg);
 
@@ -14,7 +16,7 @@ pub fn read(msg: &str) -> String {
 pub fn read_confirm(msg: &str) -> bool {
     let answer = read(&format!("{} (y/{}) ", msg, "N".bright_white().bold()));
 
-    println!();
+    print::plain("");
 
     answer.eq_ignore_ascii_case("y")
 }

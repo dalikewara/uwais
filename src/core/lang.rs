@@ -33,37 +33,36 @@ impl Lang {
             return None;
         }
 
-        if has_ext(dir, "py")
-            || has_any(
-                dir,
-                &[
-                    "requirements.txt",
-                    "pyproject.toml",
-                    "setup.py",
-                    "main.py",
-                    "__init__.py",
-                ],
-            )
+        if has_any(
+            dir,
+            &[
+                "requirements.txt",
+                "pyproject.toml",
+                "setup.py",
+                "main.py",
+                "__init__.py",
+            ],
+        ) || has_ext(dir, "py")
         {
             return Some(Self::Python);
         }
 
-        if has_ext(dir, "go") || has_any(dir, &["go.mod", "go.sum", "main.go"]) {
+        if has_any(dir, &["go.mod", "go.sum", "main.go"]) || has_ext(dir, "go") {
             return Some(Self::Go);
         }
 
-        if has_ext(dir, "rs") || has_any(dir, &["Cargo.toml", "src/main.rs"]) {
+        if has_any(dir, &["Cargo.toml", "src/main.rs"]) || has_ext(dir, "rs") {
             return Some(Self::Rust);
         }
 
-        if has_ext(dir, "ts")
+        if (dir.join("package.json").exists() && dir.join("main.ts").exists())
             || dir.join("tsconfig.json").exists()
-            || (dir.join("package.json").exists() && dir.join("main.ts").exists())
+            || has_ext(dir, "ts")
         {
             return Some(Self::TypeScript);
         }
 
-        if has_ext(dir, "js") || has_any(dir, &["package.json", "main.js"]) {
+        if has_any(dir, &["package.json", "main.js"]) || has_ext(dir, "js") {
             return Some(Self::NodeJS);
         }
 

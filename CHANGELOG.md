@@ -2,13 +2,20 @@
 
 ## 2026
 
+- **v2.2.0** (2026-12-25)
+  - Refactored `release.yml`, code and structure
+  - Improved Windows installer and app version
+  - Switched the license to **Apache-2.0**
+  - Prepared the sign path for Windows release
+  - Created `release-linux.sh`, `release-macos.sh`, and `release-windows.sh`
+
 - **v2.1.0 - v2.1.10** (2026-05-30 - 2026-08-01)
-  - Fix windows installer
-  - Remove unecessary comments
-  - Update some scripts
+  - Fixed Windows installer
+  - Removed unecessary comments
+  - Updated some scripts
 
 - **v2.0.8** (2026-02-14)
-  - Fix node & typescript hyper express binding
+  - Fixed node & typescript hyper express binding
 
 - **v2.0.7** (2026-02-14)
   - Fixed some issues

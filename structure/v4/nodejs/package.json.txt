@@ -5,12 +5,15 @@
   "author": "",
   "license": "",
   "main": "main.js",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "build": "",
     "start": "node main.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "dependencies": {
-    "hyper-express": "^6.17.3"
+    "hyper-express": "^7.0.0"
   }
 }

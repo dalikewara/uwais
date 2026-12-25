@@ -1,6 +1,11 @@
 use colored::{ColoredString, Colorize};
 use std::path::Path;
 
+pub fn init() {
+    #[cfg(windows)]
+    let _ = colored::control::set_virtual_terminal(true);
+}
+
 pub fn info(msg: &str) {
     println!("{} {}...", "=>".bright_cyan(), msg);
 }
